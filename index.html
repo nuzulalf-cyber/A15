@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AR Fix Final</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+        :root { --accent: #ff4757; }
+        body { margin: 0; overflow: hidden; font-family: sans-serif; }
+        #controls {
+            position: fixed; top: 0; left: 0; z-index: 1000;
+            background: rgba(0,0,0,0.9); padding: 10px; color: white;
+            width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+        }
+        .group { background: #222; padding: 8px; border-radius: 8px; text-align: center; }
+        .label { display: block; font-size: 10px; color: #888; margin-bottom: 5px; }
+        button { padding: 10px; background: #444; color: white; border: 1px solid #666; border-radius: 4px; min-width: 40px; }
+        button:active { background: var(--accent); }
+        #startButton {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 2000; padding: 20px 40px; background: var(--accent);
+            color: white; border: none; border-radius: 50px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="startButton">MULAI AR</button>
+
+    <div id="controls">
+        <div class="group">
+            <span class="label">UKURAN</span>
+            <button onclick="adjust('w', 0.05)">W+</button>
+            <button onclick="adjust('w', -0.05)">W-</button>
+            <button onclick="adjust('h', 0.05)">H+</button>
+            <button onclick="adjust('h', -0.05)">H-</button>
+        </div>
+        <div class="group">
+            <span class="label">POSISI</span>
+            <button onclick="move('up')">↑</button>
+            <button onclick="move('down')">↓</button>
+            <button onclick="move('left')">←</button>
+            <button onclick="move('right')">→</button>
+        </div>
+        <div class="group">
+            <span class="label">ROTASI</span>
+            <button onclick="adjust('r', 90)">↺ 90°</button>
+        </div>
+        <button style="background:#2ed573; color:black; border:none;" onclick="showLogs()">LOG</button>
+    </div>
+
+    <a-scene mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no;" vr-mode-ui="enabled: false">
+        <a-assets>
+            <video id="kadoVideo" src="./video.mp4" loop="true" crossorigin="anonymous" playsinline></video>
+        </a-assets>
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+        <a-entity mindar-image-target="targetIndex: 0">
+            <a-video id="videoDisplay" src="#kadoVideo" position="0 0 0" width="1" height="1.5" rotation="0 0 0"></a-video>
+        </a-entity>
+    </a-scene>
+
+    <script>
+        const vDisplay = document.querySelector('#videoDisplay');
+        let w = 1.0, h = 1.5, posX = 0, posY = 0, rotZ = 0;
+
+        function move(direction) {
+            const s = 0.05; // Step
+            let angle = (rotZ % 360 + 360) % 360;
+
+            if (angle === 0) {
+                if (direction === 'up')    posY += s;
+                if (direction === 'down')  posY -= s;
+                if (direction === 'left')  posX -= s;
+                if (direction === 'right') posX += s;
+            } 
+            else if (angle === 90) {
+                // JIKA TERBALIK: Tukar + dan - di bawah ini
+                if (direction === 'up')    posX -= s; 
+                if (direction === 'down')  posX += s;
+                if (direction === 'left')  posY -= s;
+                if (direction === 'right') posY += s;
+            } 
+            else if (angle === 180) {
+                if (direction === 'up')    posY -= s;
+                if (direction === 'down')  posY += s;
+                if (direction === 'left')  posX += s;
+                if (direction === 'right') posX -= s;
+            } 
+            else if (angle === 270) {
+                if (direction === 'up')    posX += s;
+                if (direction === 'down')  posX -= s;
+                if (direction === 'left')  posY += s;
+                if (direction === 'right') posY -= s;
+            }
+            update();
+        }
+
+        function adjust(type, val) {
+            if(type === 'w') w += val;
+            if(type === 'h') h += val;
+            if(type === 'r') rotZ = (rotZ + val) % 360;
+            update();
+        }
+
+        function update() {
+            vDisplay.setAttribute('position', `${posX.toFixed(2)} ${posY.toFixed(2)} 0`);
+            vDisplay.setAttribute('rotation', `0 0 ${rotZ}`);
+            vDisplay.setAttribute('width', w.toFixed(2));
+            vDisplay.setAttribute('height', h.toFixed(2));
+        }
+
+        function showLogs() {
+            alert(`HASIL:\nwidth="${w.toFixed(2)}"\nheight="${h.toFixed(2)}"\nposition="${posX.toFixed(2)} ${posY.toFixed(2)} 0"\nrotation="0 0 ${rotZ}"`);
+        }
+
+        document.querySelector('#startButton').addEventListener('click', () => {
+            document.querySelector('#startButton').style.display = 'none';
+            document.querySelector('a-scene').systems["mindar-image-system"].start();
+            document.querySelector('#kadoVideo').play();
+        });
+    </script>
+</body>
+</html>
